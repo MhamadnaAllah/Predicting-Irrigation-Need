@@ -59,7 +59,7 @@ flowchart LR
 1. **Domain-Centric Feature Synthesis (25+ Agronomic Metrics)**:
    - Formulated empirical physical indices covering **atmospheric demand** (Evapotranspiration, Vapor Pressure Deficit, Desiccation Index), **soil hydrology** (Field Capacity, Wilting Point, Plant Available Water, Moisture Deficit), and **salinity/thermal stress** (Effective Salt Concentration, Thermal Salinity Toxicity).
 2. **Automated Multicollinearity Cleaning (VIF)**:
-   - Implemented an iterative Variance Inflation Factor (`auto_vif_cleaner`) algorithm that recursively prunes collinear features exceeding a variance threshold ($\text{VIF} > 50$), eliminating redundant predictors and stabilizing gradient updates.
+   - Implemented an iterative Variance Inflation Factor (`auto_vif_cleaner`) algorithm that recursively prunes collinear features exceeding a variance threshold (VIF > 50), eliminating redundant predictors and stabilizing gradient updates.
 3. **Robust Preprocessing & Gradient Protection**:
    - Custom `Winsorizer` transformer capping extreme 1st and 99th percentiles to shield neural networks against exploding gradients.
    - Yeo-Johnson `PowerTransformer` mapping skewed distributions into Gaussian curves.
@@ -91,23 +91,23 @@ The training dataset originates from **Kaggle Playground Series Season 6 Episode
 | :--- | :--- | :--- |
 | `id` | Integer | Unique sample identifier |
 | `Soil_Type` | Categorical | Soil classification (`Clay`, `Loamy`, `Silt`, `Sandy`) |
-| `Soil_pH` | Continuous | Acidity/alkalinity measurement ($0 - 14$) |
-| `Soil_Moisture` | Continuous | Volumetric water content percentage ($\%$) |
-| `Organic_Carbon` | Continuous | Soil organic matter concentration ($\%$) |
-| `Electrical_Conductivity` | Continuous | Salinity proxy in decisiemens per meter ($\text{dS/m}$) |
-| `Temperature_C` | Continuous | Ambient air temperature ($^\circ\text{C}$) |
-| `Humidity` | Continuous | Ambient relative humidity ($\%$) |
-| `Rainfall_mm` | Continuous | Cumulative precipitation received ($\text{mm}$) |
-| `Sunlight_Hours` | Continuous | Daily sunshine duration ($\text{hours/day}$) |
-| `Wind_Speed_kmh` | Continuous | Average wind speed ($\text{km/h}$) |
+| `Soil_pH` | Continuous | Acidity/alkalinity measurement (0 – 14) |
+| `Soil_Moisture` | Continuous | Volumetric water content percentage (%) |
+| `Organic_Carbon` | Continuous | Soil organic matter concentration (%) |
+| `Electrical_Conductivity` | Continuous | Salinity proxy in decisiemens per meter (dS/m) |
+| `Temperature_C` | Continuous | Ambient air temperature (°C) |
+| `Humidity` | Continuous | Ambient relative humidity (%) |
+| `Rainfall_mm` | Continuous | Cumulative precipitation received (mm) |
+| `Sunlight_Hours` | Continuous | Daily sunshine duration (hours/day) |
+| `Wind_Speed_kmh` | Continuous | Average wind speed (km/h) |
 | `Crop_Type` | Categorical | Crop variety planted |
 | `Crop_Growth_Stage` | Categorical / Ordinal | Phenological stage (`Sowing`: 1, `Vegetative`: 2, `Flowering`: 3, `Harvest`: 4) |
 | `Season` | Categorical | Growing season (`Kharif`, `Rabi`, `Summer`, etc.) |
 | `Irrigation_Type` | Categorical | Delivery method (`Drip`, `Sprinkler`, `Center Pivot`, `Flood`, `Furrow`) |
 | `Water_Source` | Categorical | Water supply source (`Groundwater`, `Canal`, `River`, `Rainwater`) |
-| `Field_Area_hectare` | Continuous | Farm acreage ($\text{hectares}$) |
+| `Field_Area_hectare` | Continuous | Farm acreage (hectares) |
 | `Mulching_Used` | Binary | Surface covering indicator (`Yes`: 1, `No`: 0) |
-| `Previous_Irrigation_mm` | Continuous | Prior artificial water application ($\text{mm}$) |
+| `Previous_Irrigation_mm` | Continuous | Prior artificial water application (mm) |
 | `Region` | Categorical | Geographical agricultural territory |
 | **`Irrigation_Need`** | **Target (Categorical)** | **Ground truth target: `Low` (0), `Medium` (1), `High` (2)** |
 
@@ -119,52 +119,52 @@ To give the neural network physiological and physical priors, 25+ domain feature
 
 ### 1. Atmospheric & Evaporative Dynamics
 - **Evapotranspiration (ET Proxy)**:
-  $$\text{ET} = \frac{\text{Temperature\_C} \times \text{Wind\_Speed\_kmh} \times \text{Sunlight\_Hours}}{\text{Humidity} + 1}$$
+  $$\text{ET} = \frac{\text{Temperature} \times \text{WindSpeed} \times \text{Sunlight}}{\text{Humidity} + 1}$$
 - **Vapor Pressure Deficit Proxy (VPD)**:
-  $$\text{VPD} = \frac{\text{Temperature\_C}}{\text{Humidity} + 1}$$
+  $$\text{VPD} = \frac{\text{Temperature}}{\text{Humidity} + 1}$$
 - **Mulch-Adjusted ET**:
   $$\text{ET}_{\text{mulch}} = \text{ET} \times (0.7 \text{ if Mulching}=1 \text{ else } 1.0)$$
 - **Photothermal Quotient (PTQ)**:
-  $$\text{PTQ} = \frac{\text{Sunlight\_Hours}}{\text{Temperature\_C} - 10}$$
+  $$\text{PTQ} = \frac{\text{Sunlight}}{\text{Temperature} - 10}$$
 - **Canopy Solar Load & Heat Stress**:
-  $$\text{Solar\_Load} = \text{Temperature\_C} \times \text{Sunlight\_Hours}, \quad \text{Temp\_Stress} = (\text{Temperature\_C} - 25)^2$$
+  $$\text{SolarLoad} = \text{Temperature} \times \text{Sunlight}, \quad \text{TempStress} = (\text{Temperature} - 25)^2$$
 
 ### 2. Soil Moisture & Hydraulic Retention
 - **Soil Field Capacity ($FC$) & Permanent Wilting Point ($PWP$)**:
   Mapped according to soil texture classifications:
-  - *Clay*: $FC = 45\%$, $PWP = 20\%$, Retention = $0.90$
-  - *Loam*: $FC = 35\%$, $PWP = 12\%$, Retention = $0.70$
-  - *Silt*: $FC = 30\%$, $PWP = 10\%$, Retention = $0.60$
-  - *Sand*: $FC = 15\%$, $PWP = 5\%$, Retention = $0.30$
+  - **Clay**: Field Capacity = 45%, Wilting Point = 20%, Retention = 0.90
+  - **Loam**: Field Capacity = 35%, Wilting Point = 12%, Retention = 0.70
+  - **Silt**: Field Capacity = 30%, Wilting Point = 10%, Retention = 0.60
+  - **Sand**: Field Capacity = 15%, Wilting Point = 5%, Retention = 0.30
 - **Plant Available Water (PAW)**:
-  $$\text{PAW} = \text{Soil\_Moisture} - PWP$$
+  $$\text{PAW} = \text{SoilMoisture} - PWP$$
 - **Absolute Moisture Deficit**:
-  $$\text{Deficit} = \max(0, FC - \text{Soil\_Moisture})$$
+  $$\text{Deficit} = \max(0, FC - \text{SoilMoisture})$$
 - **Atmospheric Water Tension**:
-  $$\text{Water\_Tension} = \frac{\text{Vapor\_Pressure\_Deficit}}{\text{PAW} + 10^{-5}}$$
+  $$\text{WaterTension} = \frac{\text{VPD}}{\text{PAW} + 10^{-5}}$$
 - **Soil Baking Index**:
-  $$\text{Baking\_Index} = \frac{\text{Temperature\_C}}{\text{Soil\_Moisture} + 10^{-5}}$$
+  $$\text{BakingIndex} = \frac{\text{Temperature}}{\text{SoilMoisture} + 10^{-5}}$$
 
 ### 3. Water Balance & Delivery Efficiency
 - **Irrigation Efficiency Weighting**:
-  Adjusts previous application depth by system efficiency ($\eta_{\text{Drip}}=0.90, \eta_{\text{Center Pivot}}=0.85, \eta_{\text{Sprinkler}}=0.75, \eta_{\text{Furrow}}=0.65, \eta_{\text{Flood}}=0.60$):
-  $$\text{Effective\_Prev\_Irrig} = \text{Previous\_Irrigation\_mm} \times \eta_{\text{irrigation}}$$
+  Adjusts previous application depth by system efficiency ($\eta_{\text{Drip}}=0.90, \eta_{\text{Pivot}}=0.85, \eta_{\text{Sprinkler}}=0.75, \eta_{\text{Furrow}}=0.65, \eta_{\text{Flood}}=0.60$):
+  $$\text{EffectivePrevIrrig} = \text{PrevIrrigation} \times \eta_{\text{irrigation}}$$
 - **Irrigation Intensity per Hectare**:
-  $$\text{Intensity} = \frac{\text{Effective\_Prev\_Irrig}}{\text{Field\_Area\_hectare} + 10^{-5}}$$
+  $$\text{Intensity} = \frac{\text{EffectivePrevIrrig}}{\text{FieldArea} + 10^{-5}}$$
 - **Net Water Flux**:
-  $$\text{Net\_Flux} = \text{Rainfall\_mm} - \text{ET}_{\text{mulch}}$$
+  $$\text{NetFlux} = \text{Rainfall} - \text{ET}_{\text{mulch}}$$
 - **Rain Reliance Ratio**:
-  $$\text{Reliance} = \frac{\text{Rainfall\_mm}}{\text{Rainfall\_mm} + \text{Previous\_Irrigation\_mm}}$$
+  $$\text{Reliance} = \frac{\text{Rainfall}}{\text{Rainfall} + \text{PrevIrrigation}}$$
 
 ### 4. Soil Chemical & Osmotic Stress
 - **Effective Salt Concentration**:
-  $$\text{Salt\_Conc} = \text{Electrical\_Conductivity} \times \left(\frac{100}{\text{Soil\_Moisture} + 1}\right)$$
+  $$\text{SaltConc} = \text{Conductivity} \times \left(\frac{100}{\text{SoilMoisture} + 1}\right)$$
 - **Thermo-Salinity Toxicity**:
-  $$\text{Toxicity} = \text{Electrical\_Conductivity} \times \text{Temperature\_C}$$
+  $$\text{Toxicity} = \text{Conductivity} \times \text{Temperature}$$
 - **Salinity Stress Ratio**:
-  $$\text{Salinity\_Ratio} = \frac{\text{Electrical\_Conductivity}}{\text{Soil\_pH}}$$
+  $$\text{SalinityRatio} = \frac{\text{Conductivity}}{\text{SoilpH}}$$
 - **pH Optimal Deviation**:
-  $$\text{pH\_Stress} = |\text{Soil\_pH} - 6.5|$$
+  $$\text{pHStress} = |\text{SoilpH} - 6.5|$$
 
 ### 5. Crop Phenology & Interaction Encodings
 - **Critical Stage Vulnerability**:
@@ -172,7 +172,7 @@ To give the neural network physiological and physical priors, 25+ domain feature
   - `Vegetative`, `Seedling`, `Tillering` $\to 2$
   - `Maturity`, `Harvesting`, `Ripening` $\to 1$
 - **Regional Rainfall Deviation**:
-  $$\Delta \text{Rain}_{\text{regional}} = \text{Rainfall\_mm} - \mu_{\text{Region}}(\text{Rainfall\_mm})$$
+  $$\Delta \text{Rain}_{\text{regional}} = \text{Rainfall} - \mu_{\text{Region}}(\text{Rainfall})$$
 - **High-Order Interactions**:
   `Crop_Type + Crop_Growth_Stage`, `Crop_Type + Soil_Type`, `Irrigation_Type + Water_Source`, and `Region + Season`.
 
@@ -196,7 +196,7 @@ def auto_vif_cleaner(df, threshold=50.0):
     return calc_df.columns.tolist()
 ```
 
-Features exhibiting severe collinearity ($\text{VIF} = \infty$) such as raw `Soil_Moisture`, `Rainfall_mm`, `Wind_Speed_kmh`, `Evapotranspiration`, and `Evaporation_Proxy` were safely dropped in favor of composite, normalized deficit indices.
+Features exhibiting severe collinearity (VIF = ∞) such as raw `Soil_Moisture`, `Rainfall_mm`, `Wind_Speed_kmh`, `Evapotranspiration`, and `Evaporation_Proxy` were safely dropped in favor of composite, normalized deficit indices.
 
 ---
 
@@ -287,7 +287,7 @@ Input Features (Normalized & Encoded)
 ```
 
 ### Hyperparameter Search with Keras Tuner
-- **Optimizer**: `AdamW` with dynamic weight decay (`0.01`) and tuned learning rates: $[10^{-4}, 8 \times 10^{-4}, 10^{-3}, 3.1 \times 10^{-3}]$.
+- **Optimizer**: `AdamW` with dynamic weight decay (`0.01`) and tuned learning rates: `[0.0001, 0.0008, 0.001, 0.0031]`.
 - **Loss Function**: `sparse_categorical_crossentropy`
 - **Evaluation Metric**: `accuracy` / `balanced_accuracy_score`
 - **Tuning Strategy**: `GridSearch` across 70 trials optimizing `val_loss`.
